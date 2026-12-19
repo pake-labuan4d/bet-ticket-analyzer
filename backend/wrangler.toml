@@ -7,4 +7,4 @@ DAILY_LIMIT = "100"
 [[d1_databases]]
 binding = "QUOTA"
 database_name = "ticket-vision-quota"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "01c10634-fc74-460c-88ea-68a2a55e5700"

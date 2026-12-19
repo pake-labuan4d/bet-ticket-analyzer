@@ -1,0 +1,93 @@
+/* V28 — tactile, outlined cards inspired by the supplied reference.
+   Presentation only: no changes to ticket parsing, data providers or AI. */
+:root{
+  --card-paper:#fffdf4;
+  --card-border:#78928b;
+  --card-lip:#3b6659;
+  --card-edge:#d0e0d8;
+  --accent-gold:#ffe082;
+  --accent-green:#0d7953;
+}
+#homeView .panel,#homeView .ticket-card{
+  background:var(--card-paper);
+  border:1.5px solid var(--card-border);
+  border-radius:14px;
+  box-shadow:0 6px 0 var(--card-lip),0 14px 30px #04181545;
+}
+#homeView .upload-panel,#homeView .empty.panel{padding:23px}
+#homeView .section-title{padding-bottom:15px;border-bottom:1px solid #cbdad1}
+#homeView .section-title h2{color:#123f32;letter-spacing:-.45px}
+#homeView .section-title p{color:#546b60}
+#homeView .ticket-card{margin-bottom:23px}
+#homeView .ticket-head{border-bottom-color:#c4d6c9}
+#homeView .ticket-body,#homeView .ticket-head,#homeView .ticket-footer{background:transparent}
+#homeView .ticket-summary{
+  background:#e9f3ed;border-top:1px solid #acc5b7;gap:13px;
+}
+#homeView .metric{
+  border:1px solid #c5d6cb;background:#fffcf4;border-radius:9px;
+  box-shadow:0 3px 0 #b5cdbf;padding:12px;
+}
+#homeView .single-overview,#homeView .parlay-overview{
+  border-width:1.5px;box-shadow:0 3px 0 #163e3222;border-radius:11px;
+}
+#homeView .vision-panel{
+  border:1px solid #9db9a8;background:#edf5ec;border-radius:10px;
+  box-shadow:0 3px 0 #c8dcd0;
+}
+#homeView .scan-options{
+  background:#dfeae2;border-color:#9db5a8;border-radius:10px;gap:5px;padding:5px;
+}
+#homeView .scan-options span{
+  background:#fffdf5;border:1px solid #afc3b5;border-radius:7px;
+  color:#365c50;font-size:12px;line-height:1.3;white-space:normal;min-height:43px;
+  display:flex;align-items:center;justify-content:center;padding:6px 3px;
+  box-shadow:0 2px 0 #9cb5a7;
+}
+#homeView .scan-options input:checked+span{
+  color:#3d4a24;background:var(--accent-gold);border-color:#bca055;
+  box-shadow:0 3px 0 #bca055;
+}
+#homeView .drop{
+  border:1.5px dashed #83ad94;background:#f1f8ed;border-radius:11px;
+}
+#homeView .drop:hover{background:#e7f3e8;border-color:#538d70;}
+.primary,.sport-send{
+  background:linear-gradient(180deg,#16875d,#0d704c);border:1px solid #09583a;
+  box-shadow:0 4px 0 #085036,0 5px 9px #0b44201b;border-radius:8px;
+}
+.primary:hover,.sport-send:hover{background:#107550}
+.secondary,.sport-suggestions button,.sport-tabs .sport-setup{
+  background:#fffdf3;color:#234e40;border:1px solid #9eb7a8;border-radius:8px;
+  box-shadow:0 3px 0 #b0c7ba;
+}
+.secondary:hover,.sport-suggestions button:hover{background:#edf6e8}
+.primary:active:not(:disabled),.secondary:active:not(:disabled),.sport-send:active:not(:disabled),.sport-suggestions button:active:not(:disabled){
+  transform:translateY(3px);box-shadow:0 1px 0 #345f4c;
+}
+.result-heading .secondary{background:#153e34;color:#e6f9ed;border-color:#628d7b;box-shadow:0 3px 0 #092b22}
+.nav-btn.active{background:var(--accent-gold);color:#304223;border:1px solid #d2b763;box-shadow:0 3px 0 #ad8f43}
+.dialog,.sport-shell{border:1.5px solid #8ca79a;border-radius:14px}
+.dialog{background:var(--card-paper)}
+.sport-shell{box-shadow:0 5px 0 #3b6659,0 15px 40px #0007}
+.sport-chat-panel{background:radial-gradient(ellipse at 90% 0%,#e1f1e6,transparent 60%),#fffdf4}
+.sport-msg{background:#fffef9;border:1px solid #aac2b3;box-shadow:0 3px 0 #d0e0d5;border-radius:4px 11px 11px 11px}
+.sport-msg.user{background:#0e7552;border-color:#075b3e;box-shadow:0 3px 0 #085638;border-radius:11px 4px 11px 11px}
+.sport-msg.error{background:#fff1df;border-color:#edcca4;box-shadow:0 3px 0 #edddc2}
+.sport-compose{border:1.5px solid #9eb9a9;border-radius:10px;box-shadow:0 3px 0 #d3e2d8}
+.sport-tabs button[aria-pressed=true]{background:#ffe082;color:#465333;border-color:#ccb767;box-shadow:0 2px 0 #c3a755}
+.sport-score-panel{background:var(--card-paper)}
+.sport-form input,.sport-form select,.dialog input:not([type=checkbox]):not([type=radio]),.dialog select,.dialog textarea{
+  border:1px solid #a1b7ab;border-radius:8px;background:#fff;
+}
+.sport-launcher{border-radius:12px;box-shadow:0 4px 0 #073b2b,0 10px 28px #0006}
+@media(hover:hover){
+  #homeView .upload-panel:hover,#homeView .ticket-card:hover{
+    box-shadow:0 6px 0 var(--card-lip),0 18px 34px #04181550;
+  }
+  #homeView .metric:hover{box-shadow:0 3px 0 #b5cdbf,0 6px 12px #183d2820}
+}
+@media(max-width:650px){
+  #homeView .upload-panel,#homeView .empty.panel{padding:17px}
+  #homeView .metric{padding:9px}
+}

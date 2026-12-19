@@ -1,0 +1,38 @@
+/* V33: brief, non-blocking stadium-themed startup overlay. */
+.site-intro[hidden]{display:none!important}
+.site-intro{position:fixed;inset:0;z-index:100000;display:grid;place-items:center;isolation:isolate;overflow:hidden;color:#f7fff9;background:#061b22;opacity:1;transition:opacity .35s ease;animation:intro-failsafe 1ms 4s forwards;}
+.site-intro::before{content:"";position:absolute;inset:0;z-index:-2;background:linear-gradient(0deg,#06191bee,#071b23a0 42%,#031218c9),url('stadium-v14.webp') center/cover no-repeat;}
+.site-intro::after{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse at 50% 42%,#20b6872b,transparent 56%),linear-gradient(120deg,transparent 18%,#79ffe610 49%,transparent 77%);}
+.site-intro.is-leaving{opacity:0;pointer-events:none;transition:opacity .45s ease .23s}
+.intro-content{width:min(88vw,460px);padding:28px 18px;text-align:center;display:flex;align-items:center;flex-direction:column;gap:10px}
+.intro-visual{position:relative;width:138px;height:138px;display:grid;place-items:center;margin:0 0 12px;filter:drop-shadow(0 0 24px #6bfac323)}
+.intro-orbit{position:absolute;inset:0;border:1px solid #72ebc84b;border-top:2px solid #a5ffd4;border-bottom:2px solid #efcf83;border-radius:50%;animation:intro-spin 2.9s linear infinite;}
+.intro-orbit-inner{inset:10px;border:1px dashed #7cd5bd58;border-top:1px solid #d8fff1;border-bottom:1px solid #54b6a4;animation:intro-spin 4s linear infinite reverse;}
+.intro-ball{position:relative;overflow:hidden;width:86px;height:86px;border-radius:50%;background:radial-gradient(circle at 28% 24%,#fff,#e9f4ef 49%,#94b7ae 76%,#426d68 100%);box-shadow:inset -7px -7px 14px #082b4266,0 0 20px #b2ffdf24;animation:intro-ball-float 1.6s ease-in-out infinite}
+.intro-ball span{position:absolute;width:34%;height:34%;background:linear-gradient(145deg,#1e5051,#09272c);clip-path:polygon(50% 0,100% 38%,80% 100%,20% 100%,0 38%)}
+.intro-ball span:nth-child(1){top:33%;left:33%;transform:rotate(12deg)}
+.intro-ball span:nth-child(2){top:-6%;left:28%;transform:rotate(180deg)}
+.intro-ball span:nth-child(3){top:37%;left:-10%;transform:rotate(90deg)}
+.intro-ball span:nth-child(4){top:35%;right:-9%;transform:rotate(-84deg)}
+.intro-ball span:nth-child(5){bottom:-9%;left:34%;transform:rotate(18deg)}
+.intro-scan{position:absolute;left:7%;right:7%;height:1px;top:18%;background:linear-gradient(90deg,transparent,#b9ffe5,transparent);box-shadow:0 0 9px 2px #82ffd78c;animation:intro-scan-line 2.2s ease-in-out infinite;opacity:.5}
+.intro-brand{font-size:clamp(27px,6vw,38px);font-weight:800;letter-spacing:-1.25px;line-height:1.2;text-shadow:0 3px 18px #001e24}
+.intro-brand b{color:#80e9b5}
+.intro-label{font-size:15px;font-weight:600;color:#daf8e9;margin-top:5px}
+.intro-progress{width:min(100%,280px);height:5px;background:#b9ffe222;border:1px solid #c8ffdc15;border-radius:99px;overflow:hidden;margin-top:7px}
+.intro-progress span{display:block;height:100%;width:38%;border-radius:99px;background:linear-gradient(90deg,#209f7a,#e9eeb6,#a9ffd8);box-shadow:0 0 12px #9ff7bd;animation:intro-progress 1.35s ease-in-out infinite}
+.intro-caption{font-size:13px;color:#bdd7d1}
+@keyframes intro-spin{to{transform:rotate(360deg)}}
+@keyframes intro-ball-float{0%,100%{transform:translateY(1px) rotate(-5deg)}50%{transform:translateY(-4px) rotate(7deg)}}
+@keyframes intro-scan-line{0%,100%{top:18%;opacity:.3}50%{top:82%;opacity:.75}}
+@keyframes intro-progress{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@keyframes intro-failsafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(prefers-reduced-motion:reduce){.intro-orbit,.intro-ball,.intro-scan,.intro-progress span{animation:none}.site-intro{transition:none}.intro-progress span{width:100%;opacity:.6}}
+
+/* A single cinematic pulse expands from the ball as the app is revealed. */
+.intro-burst{position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;transform:scale(.45);z-index:5;background:radial-gradient(circle,#f8ffec 0%,#d7ffe6e6 8%,#9cf9c6aa 22%,#69e3c75c 39%,#39b8961c 60%,transparent 72%);}
+.intro-burst::after{content:"";position:absolute;inset:11%;border:1px solid #b9ffe1a0;border-radius:50%;box-shadow:0 0 7px #b6fcdc88,inset 0 0 6px #b9ffe155;}
+.site-intro.is-leaving .intro-burst{animation:intro-reveal-burst .68s cubic-bezier(.18,.58,.28,1) both;}
+.site-intro.is-leaving .intro-ball{animation:none;transform:scale(1.05);transition:transform .23s ease;}
+@keyframes intro-reveal-burst{0%{opacity:0;transform:scale(.45)}24%{opacity:.76;transform:scale(2.4)}65%{opacity:.55;transform:scale(13)}100%{opacity:0;transform:scale(24)}}
+@media(prefers-reduced-motion:reduce){.site-intro.is-leaving{transition:none}.site-intro.is-leaving .intro-burst{display:none;animation:none}}

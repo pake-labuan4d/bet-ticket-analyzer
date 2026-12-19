@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createWorker} from '../backend/worker.mjs';
+const origin='https://example.github.io';let calls=0,verify=0,used=0,valid=true,hostname='example.github.io',secret='hidden-fake-secret';
+const env={ALLOWED_ORIGINS:origin,GEMINI_API_KEY:secret,TURNSTILE_SECRET_KEY:'fake-turnstile',DAILY_LIMIT:'2',QUOTA:{prepare(sql){assert(sql.includes('ON CONFLICT'));return {bind(day,cap){assert.equal(cap,2);return {first:async()=>used<cap?{n:++used}:null}}}}}};
+const fetcher=async(url,opts)=>{if(url.includes('siteverify')){verify++;assert.equal(JSON.parse(opts.body).secret,'fake-turnstile');return Response.json({success:valid,hostname,action:'ticket_scan'});}calls++;assert.equal(opts.headers['x-goog-api-key'],secret);assert(url.includes('gemini-3.1-flash-lite'));const b=JSON.parse(opts.body);assert.equal(b.contents[0].parts[1].inlineData.data,'AAAA');assert(!JSON.stringify(b).includes('custom prompt'));return Response.json({candidates:[{finishReason:'STOP',content:{parts:[{thought:true,text:secret},{text:'{}'}]}}],irrelevant:secret});};
+const worker=createWorker(fetcher);
+const req=(data={},o=origin)=>new Request('https://worker.example.com/api/vision',{method:'POST',headers:{Origin:o,'Content-Type':'application/json'},body:JSON.stringify({model:'gemini-3.1-flash-lite',image:{mime:'image/png',data:'AAAA'},token:'demo',...data})});
+assert.equal((await worker.fetch(req({},'https://evil.example'),env)).status,403);
+assert.equal((await worker.fetch(req({model:'arbitrary'}),env)).status,400);
+assert.equal((await worker.fetch(req(),{...env,GEMINI_API_KEY:''})).status,503);
+valid=false;assert.equal((await worker.fetch(req(),env)).status,403);valid=true;
+hostname='wrong.example';assert.equal((await worker.fetch(req(),env)).status,403);hostname='example.github.io';
+assert.equal(calls,0);
+let r=await worker.fetch(req({prompt:'custom prompt'}),env);assert.equal(r.status,200);assert.equal(r.headers.get('Access-Control-Allow-Origin'),origin);assert(!(await r.text()).includes(secret));
+assert.equal((await worker.fetch(req(),env)).status,200);assert.equal((await worker.fetch(req(),env)).status,429);assert.equal(calls,2);
+assert.equal((await worker.fetch(new Request('https://worker.example.com/api/vision',{method:'OPTIONS',headers:{Origin:origin}}),env)).status,204);
+console.log('V14 proxy: origin, secret protection, model allowlist, challenge validation, atomic quota and sanitized responses passed (mock upstream).');

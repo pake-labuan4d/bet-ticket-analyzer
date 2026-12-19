@@ -1,0 +1,49 @@
+Ref No: PAR10000000001
+Date/Time : 16/12 11:49:50 am
+GameType: Parlay
+ITALY SERIE A
+Torino vs Cagliari
+20/12 22:00
+Result : -
+Type: 1X2 Odds: 2.03
+Bet Torino Win
+@ 2.030
+ITALY SERIE A
+AC Milan vs Como
+20/12 01:00
+Result : -
+Type: 1X2 Odds: 2.45
+Bet AC Milan Win
+@ 2.450
+ITALY SERIE A
+AS Roma vs Juventus
+20/12 03:45
+Result : -
+Type : 1X2 Odds: 3.56
+Bet Juventus Win
+@ 3.560
+ENGLISH CHAMPIONSHIP
+Bristol City vs Cardiff City
+19/12 20:30
+Result : -
+Type: 1X2 Odds: 2.54
+Bet: Bristol City Win
+@ 2.540
+ITALY SERIE A
+Frosinone vs Lazio
+19/12 01:30
+Result : -
+Type: 1X2 Odds: 2.24
+Bet Lazio Win
+@ 2.240
+ENGLISH CHAMPIONSHIP
+West Bromwich Albion vs Sheffield
+United
+19/12 04:00
+Result : -
+Type: 1X2 Odds: 3.61
+Bet Sheffield United Win
+@ 3.610
+Bet Amount: 211.00
+Odds : 363.665
+Est. /Payout: 76,733.32

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="id">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Baca dan verifikasi tiket pertandingan sepak bola."><title>Bet Ticket Analyzer · V33</title><link rel="stylesheet" href="simple.css?v=23"><script defer src="ocr/tesseract.min.js"></script><script defer src="engine.js"></script><script defer src="advanced-engine.js?v=15"></script><script defer src="espn.js?v=15"></script><script defer src="ticket-model.js?v=24"></script><script defer src="table-ocr.js?v=24"></script><script defer src="vision.js?v=15"></script><script defer src="public-config.js"></script><script defer src="public-vision.js?v=18"></script><script defer src="parlay-sim.js?v=16"></script><script defer src="match-search.js?v=24"></script><script defer src="simple.js?v=24"></script><script defer src="promo.js?v=23"></script><link rel="stylesheet" href="sport-chat.css?v=27"><script defer src="sport-chat.js?v=27"></script><link rel="stylesheet" href="raised-panels.css?v=28"><link rel="stylesheet" href="hero-slider.css?v=31"><script defer src="hero-slider.js?v=30"></script><link rel="stylesheet" href="loading-screen.css?v=33"></head>
+<body>
+<div id="siteIntro" class="site-intro" hidden role="status" aria-live="polite">
+  <div class="intro-content">
+    <div class="intro-visual" aria-hidden="true">
+      <div class="intro-orbit"></div><div class="intro-orbit intro-orbit-inner"></div>
+      <div class="intro-ball"><span></span><span></span><span></span><span></span><span></span></div>
+      <div class="intro-scan"></div><div class="intro-burst"></div>
+    </div>
+    <div class="intro-brand">Bet Ticket <b>Analyzer</b></div>
+    <div class="intro-label">Memuat aplikasi</div>
+    <div class="intro-progress" aria-hidden="true"><span></span></div>
+    <div class="intro-caption">Mohon tunggu sebentar…</div>
+  </div>
+</div>
+<script src="loading-screen.js?v=33"></script>
+<header class="nav"><div class="nav-inner"><a class="brand" href="#" id="homeLink"><span class="brand-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><path d="m7 12 3 3 7-7"/></svg></span><span>Bet Ticket <b>Analyzer</b><small>FOOTBALL TICKET CHECKER</small></span></a><nav><button id="navHome" class="nav-btn active">Analisis tiket</button><button id="guideBtn" class="nav-btn guide-nav" type="button">Panduan</button></nav><button id="settingsBtn" class="settings-btn" aria-label="Pengaturan analisis dan sumber skor" title="Pengaturan analisis dan sumber skor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M10 2h4l1 3 2 .9 3-1 2 3.5-2 2.4v2.4l2 2.4-2 3.5-3-1-2 .9-1 3h-4l-1-3-2-.9-3 1-2-3.5 2-2.4v-2.4L2 8.4l2-3.5 3 1L9 5z"/></svg></button></div></header>
+<main>
+<section id="homeView">
+<div class="hero hero-carousel" id="heroCarousel" aria-label="Banner utama">
+<div class="hero-art" aria-hidden="true"><div class="hero-slide is-active" data-slide="0"></div><div class="hero-slide" data-slide="1"></div><div class="hero-slide" data-slide="2"></div><div class="hero-slide" data-slide="3"></div><div class="hero-lights"><span class="hero-glint"></span><span class="hero-glint"></span><span class="hero-glint"></span><span class="hero-glint"></span><span class="hero-glint"></span></div></div>
+<div class="hero-copy"><div class="hero-kicker">VERIFIKASI TIKET SEPAK BOLA</div><h1>Satu screenshot.<br>Hasil tiket lebih jelas.</h1><p>Masukkan foto tiket. Kami bantu membaca isi tiket, mencari skor, dan menjelaskan perkiraan hasilnya.</p><div class="provider-status"><i></i><span id="providerStatus">ESPN publik · tanpa API key</span></div></div>
+</div>
+<div class="workspace"><section class="upload-panel panel">
+<div class="section-title"><h2>Masukkan foto tiket</h2><p>Satu foto untuk satu tiket, termasuk tiket gabungan.</p></div>
+<fieldset class="scan-mode"><legend>Jenis tiket</legend><div class="scan-options"><label><input type="radio" name="scanMode" value="auto" checked><span>Otomatis</span></label><label><input type="radio" name="scanMode" value="single"><span>Single (satu)</span></label><label><input type="radio" name="scanMode" value="parlay"><span>Parlay (gabungan)</span></label></div><small>Tidak tahu jenisnya? Biarkan Otomatis.</small></fieldset>
+<div class="vision-panel"><div><strong>AI Vision</strong><small id="visionStatus" role="status">Belum aktif · OCR lokal</small></div><button class="secondary compact" id="visionSetup">Atur AI</button></div>
+<div id="dropZone" class="drop" tabindex="0" role="button" aria-label="Pilih file screenshot"><div class="upload-symbol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg></div><strong>Seret gambar ke sini</strong><span>atau tempel dengan Ctrl+V</span><button id="chooseBtn" class="primary">Pilih foto tiket</button><small>PNG, JPG, WEBP • maks. 12 MB</small></div>
+<input id="fileInput" type="file" accept="image/*" multiple hidden>
+<button id="pasteBtn" class="secondary wide"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="4" width="10" height="4" rx="1"/><path d="M7 6H4v15h16V6h-3"/></svg> Tempel gambar</button>
+<div id="progressArea" hidden><div class="progress-line"><span id="progressText">Membaca gambar…</span><b id="progressPct">0%</b></div><progress id="progress" value="0" max="100"></progress></div>
+<div id="uploadError" class="notice" hidden></div>
+<div class="privacy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V6a4 4 0 0 1 8 0v4"/></svg><span>Foto dibaca di perangkatmu. Jika AI aktif, foto dikirim ke Gemini. Tiket tidak disimpan oleh aplikasi setelah halaman ditutup.</span></div>
+<button class="example-btn" id="demoBtn">Lihat contoh simulasi</button>
+</section><section class="results-section">
+<div class="result-heading"><div><h2>Hasil analisis</h2><p id="resultSubtitle">Hasil tiket akan muncul otomatis.</p></div><button id="clearBtn" class="secondary compact">Bersihkan</button><button id="refreshBtn" class="secondary compact">↻ Perbarui</button></div><div id="batchTotals"></div><div id="activeResults"></div>
+</section></div>
+</section>
+<footer>Perkiraan hasil berdasarkan skor, bukan pembayaran resmi. Skor bisa terlambat.</footer>
+</main>
+<aside id="promoDock" class="promo-dock" aria-label="Promosi">
+  <div id="promoBody" class="promo-body">
+    <div class="promo-track" id="promoTrack">
+      <div class="promo-set" role="img" aria-label="Empat banner promosi">
+        <span class="promo-tile"></span><span class="promo-tile"></span><span class="promo-tile"></span><span class="promo-tile"></span>
+      </div>
+    </div>
+  </div>
+  <div class="promo-actions">
+    <button id="promoClose" type="button" aria-label="Tutup promosi" title="Tutup promosi">×</button>
+  </div>
+</aside>
+<div id="sportDock" class="sport-dock">
+<button id="sportLauncher" class="sport-launcher" type="button" aria-controls="sportView" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l1.6-4.2A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8 10h9M8 14h6"/></svg><span class="sport-launcher-copy"><strong>Sport Assistant</strong><small>Tanya AI</small></span></button>
+<section id="sportView" class="sport-shell" aria-label="Sport Assistant" hidden>
+<header class="sport-head"><div class="sport-avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m12 7 5 3-2 6H9l-2-6 5-3ZM12 3v4m9 5-4-2m-2 6 3 3M9 16l-3 3M3 12l4-2"/></svg></div><div class="sport-head-title"><h2>Sport Assistant</h2><p>Sepak bola &amp; basket</p></div><button id="sportMin" class="sport-icon" aria-label="Minimalkan chat" title="Minimalkan chat" type="button">−</button><button id="sportClose" class="sport-icon" aria-label="Tutup dan hapus riwayat chat" title="Tutup dan hapus chat" type="button">×</button></header>
+<div class="sport-tabs"><button id="sportChatTab" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 11.5a8 8 0 0 1-8 8H4l1.5-4A8 8 0 1 1 20 11.5Z"/><path d="M8 10h8M8 14h5"/></svg> Chat AI</button><button id="sportScoreTab" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M8 9v6m8-6v6M12 10v4"/></svg> Cari skor</button><button id="sportSetup" class="sport-setup" type="button" hidden aria-label="Atur AI Chat">Atur AI</button></div>
+<div id="sportChatPanel" class="sport-chat-panel"><div id="sportStatus" class="sport-status" role="status" hidden></div><div id="sportMessages" class="sport-messages" role="log" aria-live="polite"></div>
+<div class="sport-quick" id="sportQuick"><h3>Mulai dengan pertanyaan</h3><div class="sport-suggestions"><button type="button">Apa itu handicap Asia?</button><button type="button">Apa itu spread basket?</button><button type="button">Bagaimana hitung parlay?</button></div></div>
+<form id="sportChatForm" class="sport-compose"><textarea id="sportInput" maxlength="3000" rows="2" aria-label="Pertanyaan olahraga" placeholder="Tulis pertanyaanmu…" required></textarea><button id="sportSend" class="sport-send" type="submit" aria-label="Kirim pesan" title="Kirim pesan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m3 11 18-8-8 18-2-8-8-2Z"/><path d="m11 13 10-10"/></svg><span>Kirim</span></button></form>
+<p class="sport-note">18+ · Pesan dikirim ke Gemini. Jangan kirim data pribadi. Tidak ada jaminan kemenangan.</p></div>
+<aside id="sportScorePanel" class="sport-score-panel" hidden><p>Periksa jadwal dan skor dari ESPN. Pilih liga dan tanggal, lalu cari nama tim.</p><form id="sportScoreForm" class="sport-form"><label>Liga<select id="sportLeague"><optgroup label="Sepak bola"><option value="soccer/eng.1">Premier League</option><option value="soccer/esp.1">La Liga</option><option value="soccer/ita.1">Serie A</option><option value="soccer/ger.1">Bundesliga</option><option value="soccer/fra.1">Ligue 1</option><option value="soccer/uefa.champions">Liga Champions</option><option value="soccer/esp.copa_del_rey">Copa del Rey</option><option value="soccer/eng.2">Championship</option></optgroup><optgroup label="Basket"><option value="basketball/nba">NBA</option><option value="basketball/wnba">WNBA</option><option value="basketball/mens-college-basketball">NCAA putra</option></optgroup></select></label><label>Tanggal<input type="date" id="sportDate" required></label><label>Nama tim (opsional)<input id="sportTeam" maxlength="80" placeholder="Contoh: Lakers"></label><button class="primary" id="sportLookup" type="submit">Cari skor</button></form><div id="sportScores" aria-live="polite"></div><p class="sport-note">Feed ESPN publik bisa terlambat atau tidak mencakup semua laga. Skor tidak dibuat oleh AI.</p></aside></section></div>
+<dialog id="guideDialog" class="guide-dialog" aria-labelledby="guideTitle"><div class="dialog guide-content">
+<div class="dialog-head"><div><h2 id="guideTitle">Cara membaca tiket</h2><p>Belum mengenal sepak bola atau odds? Mulai dari sini.</p></div><button class="close" id="guideClose" type="button" aria-label="Tutup panduan">×</button></div>
+<div class="guide-intro"><strong>Tidak perlu menghitung manual.</strong><p>Alat ini membaca tiket yang sudah ada, mencari skor, dan menjelaskan hasilnya. Bukan alat prediksi atau rekomendasi taruhan.</p></div>
+<h3>Mulai dalam 4 langkah</h3>
+<ol class="guide-steps">
+<li><div><b>Siapkan foto tiket</b><p>Pastikan nama tim, tanggal, jenis pilihan, odds dan modal terlihat. Tutupi informasi pribadi yang tidak diperlukan.</p></div></li>
+<li><div><b>Masukkan gambar</b><p>Klik Pilih foto tiket, seret file ke area unggah, atau salin gambar lalu tekan Ctrl+V. Biarkan jenis tiket Otomatis jika belum tahu.</p></div></li>
+<li><div><b>Tunggu pencarian skor</b><p>Alat membaca foto dan mencocokkan tim serta tanggal. Jika tahun tidak tertulis, masukkan tahun yang benar. Bila ada salah baca, buka Periksa detail dan sesuaikan dengan tiket.</p></div></li>
+<li><div><b>Lihat ringkasan hasil</b><p>Status, modal, odds asli, perkiraan bayaran dan untung atau rugi muncul di hasil analisis. Klik Perbarui untuk cek skor lagi; pembaruan berjalan setiap 60 detik jika aktif.</p></div></li>
+</ol>
+<h3>Kenali istilah pada tiket</h3>
+<dl class="guide-glossary">
+<div><dt>Single / tiket tunggal</dt><dd>Satu pilihan pada satu pertandingan.</dd></div>
+<div><dt>Parlay / tiket gabungan</dt><dd>Beberapa pilihan dalam satu tiket. Satu pilihan kalah penuh umumnya membuat tiket gabungan kalah.</dd></div>
+<div><dt>Odds / angka pengali</dt><dd>Angka pada tiket untuk menghitung bayaran. Format Indonesia, desimal, Malaysia, Hong Kong, dan Amerika berbeda. Angka asli tidak diubah; konversinya ditampilkan terpisah.</dd></div>
+<div><dt>Modal (stake) dan bayaran</dt><dd>Modal adalah uang yang tercantum pada tiket. Total bayaran mencakup modal yang kembali. Untung atau rugi bersih adalah selisih bayaran dan modal.</dd></div>
+<div><dt>1X2 / hasil pertandingan</dt><dd>1 = tuan rumah menang, X = seri, 2 = tim tamu menang, sesuai waktu yang dihitung pada tiket.</dd></div>
+<div><dt>HDP / handicap</dt><dd>Perhitungan skor dengan penyesuaian gol pada tiket. Batas pecahan seperti 0,25 bisa menghasilkan menang atau kalah setengah.</dd></div>
+<div><dt>O/U / lebih atau kurang gol</dt><dd>Jumlah gol dibandingkan dengan batas pada tiket: Over = lebih dari batas; Under = kurang dari batas.</dd></div>
+<div><dt>Periode pertandingan</dt><dd>Babak pertama, kedua, 90 menit, waktu tambahan atau adu penalti. Skor dihitung sesuai waktu yang tercantum, bukan selalu skor akhir keseluruhan.</dd></div>
+</dl>
+<h3>Arti status hasil</h3>
+<div class="guide-statuses">
+<div><span class="status win">Menang penuh</span><p>Seluruh pilihan menang sesuai aturan tiket.</p></div>
+<div><span class="status win">Menang setengah</span><p>Separuh modal menang, separuh kembali.</p></div>
+<div><span class="status lose">Kalah penuh</span><p>Modal pilihan tersebut hilang.</p></div>
+<div><span class="status lose">Kalah setengah</span><p>Separuh modal hilang, separuh kembali.</p></div>
+<div><span class="status push">Modal kembali</span><p>Pilihan batal atau memenuhi aturan pengembalian modal. Skor seri belum tentu berarti modal kembali.</p></div>
+<div><span class="status live">Berlangsung</span><p>Belum selesai, hasil masih bisa berubah.</p></div>
+<div><span class="status pending">Menunggu hasil</span><p>Pertandingan belum mulai atau sumber skor belum tersedia.</p></div>
+<div><span class="status review">Perlu dicek</span><p>Data foto atau skor belum cukup pasti. Periksa detail tiket; alat tidak menebak hasil.</p></div>
+</div>
+<div class="guide-intro"><b>AI dan sumber skor</b><p>AI membantu membaca foto jika aktif dan akses tersedia. Jika AI tidak tersedia, pembacaan di perangkat tetap dapat digunakan. Skor bisa terlambat atau tidak lengkap. Perkiraan bayaran bukan pembayaran resmi.</p></div>
+<div class="guide-footer"><button id="guideDemo" class="secondary" type="button">Lihat contoh simulasi</button><button id="guideStart" class="primary" type="button">Mulai membaca tiket</button></div>
+</div></dialog>
+<dialog id="visionDialog"><form method="dialog" class="dialog"><div class="dialog-head"><div><h2>AI Vision · Gemini</h2><p>Pembaca tiket dan pencarian pertandingan dengan rujukan web.</p></div><button class="close" aria-label="Tutup">×</button></div>
+<label>Mode pembacaan<select id="visionMode"><option value="off">Baca foto di perangkat (tanpa AI)</option><option value="auto">AI membantu jika teks belum lengkap</option><option value="always">AI membantu membaca setiap foto</option></select></label>
+<label>Model Gemini<select id="visionModel"><option value="gemini-3.1-flash-lite">Gemini 3.1 Flash-Lite</option><option value="gemini-3-flash-preview">Gemini 3 Flash Preview</option></select></label>
+<label>Pencarian pertandingan dengan AI<select id="visionSearchMode"><option value="off">Nonaktif</option><option value="fallback">Cari dengan AI jika skor belum ditemukan</option><option value="all">Cari setiap pertandingan dengan AI</option></select></label><p class="muted">Gemini 2.5 Flash-Lite · gunakan proyek Free Tier. Hanya nama tim, liga dan tanggal/jam dikirim untuk pencarian, bukan nominal atau ID tiket. Temuan AI ditandai terpisah dan tidak menetapkan settlement. Pencarian ulang manual dibatasi 5 menit.</p><label>API key pribadi<input id="visionKey" type="password" autocomplete="off" placeholder="Key hanya di memori sesi"></label>
+<p id="publicVisionHint" class="muted" hidden>AI Vision dan AI Search publik menggunakan kuota server; tidak perlu API key pribadi.</p><p class="muted"><a href="https://aistudio.google.com/api-keys" target="_blank" rel="noopener">Buat key di Google AI Studio</a> dari proyek Free Tier yang aktif. Jangan gunakan key proyek berbayar bila ingin menghindari biaya.</p>
+<label class="switchline"><input type="checkbox" id="visionConsent"> Saya menggunakan proyek Free Tier dan setuju gambar dikirim ke Gemini. Saya telah menyamarkan informasi pribadi yang tidak diperlukan. Data pada layanan gratis dapat digunakan untuk peningkatan produk Google.</label>
+<div id="visionTestResult" class="vision-test" role="status">Belum diuji. Tes menggunakan gambar sintetis, bukan tiket pribadi.</div>
+<button class="secondary wide" type="button" id="visionTest">Tes koneksi & pembacaan AI</button>
+<button class="primary wide" type="button" id="visionSave">Simpan pengaturan AI</button></form></dialog>
+<dialog id="settingsDialog"><form method="dialog" class="dialog"><div class="dialog-head"><h2>Pengaturan sumber skor</h2><button class="close" aria-label="Tutup">×</button></div><label>Sumber skor<select id="provider"><option value="espn">ESPN publik (tanpa key)</option><option value="api-football">API-Football (key pribadi)</option></select></label><label id="keyLabel" hidden>API key<input type="password" id="apiKey" autocomplete="off" placeholder="Key tidak disimpan"></label><label class="switchline"><input type="checkbox" id="autoRefresh" checked> Perbarui otomatis setiap 60 detik</label><p class="muted">Feed ESPN bersifat publik dan tidak menjamin semua pertandingan tersedia. API-Football memerlukan key yang valid. Data demo tidak dicampur dengan hasil aktual.</p><button class="primary wide" id="applySettings" type="button">Simpan pengaturan</button></form></dialog>
+<dialog id="editDialog"><form method="dialog" class="dialog edit-dialog"><div class="dialog-head"><div><h2>Periksa detail tiket</h2><p>Betulkan bagian yang tidak sesuai dengan foto tiket.</p></div><button class="close" aria-label="Tutup">×</button></div><div id="editFields"></div><button id="saveEdit" class="primary wide" type="button">Simpan & cocokkan ulang</button></form></dialog>
+<dialog id="sportKeyDialog"><form class="dialog" method="dialog"><div class="dialog-head"><h2>Uji AI Chat pribadi</h2><button class="close" aria-label="Tutup">×</button></div><p>Mode uji sebelum backend publik dipasang. Key chat tidak disimpan setelah halaman ditutup dan berbeda dari key AI Vision. Jangan gunakan mode ini untuk membagikan key ke pengunjung.</p><label>API key chat<input type="password" id="sportKey" autocomplete="off" placeholder="Masukkan key proyek Free Tier"></label><label class="switchline"><input type="checkbox" id="sportConsent"> Saya memakai proyek Free Tier tanpa billing dan setuju pesan dikirim langsung ke Gemini.</label><div id="sportKeyMessage" role="status"></div><button type="button" id="sportKeySave" class="primary wide">Aktifkan untuk sesi ini</button><button type="button" id="sportKeyClear" class="secondary wide">Hapus key sesi</button></form></dialog></body></html>

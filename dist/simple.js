@@ -7,7 +7,7 @@ const fmtName=f=>({indo:'INDO',decimal:'DEC',malay:'MALAY',hk:'HK',american:'US'
 const originalOdds=t=>M.original(t)+(M.original(t)==='—'?'':' '+fmtName(M.originalFormat(t)));
 const time=x=>x?new Date(x).toLocaleString('id-ID',{dateStyle:'short',timeStyle:'short'}):'Belum dicek';
 const id=()=>crypto.randomUUID?.()||Date.now()+'-'+Math.random();
-const V=TicketVision,PV=typeof PublicVision!=='undefined'?PublicVision:{available:false};let vision={mode:'off',model:V.MODEL,key:'',consent:false,verified:false,paused:false,searchMode:'off'};
+const V=TicketVision,PV=typeof PublicVision!=='undefined'?PublicVision:{available:false};let vision={mode:'always',model:V.MODEL,key:'',consent:false,verified:false,paused:false,searchMode:'all'};
 let history=[],active=[],provider='espn',key='',auto=true,worker,busy=false,refreshing=false,queue=[],editing=null;
 // Do not retain a ticket history. Clear data created by previous versions of this app.
 try{for(const k of ['bta-simple-v4','bta-v1','bta-monitor-v2'])localStorage.removeItem(k);}catch{}
@@ -18,16 +18,16 @@ const periodNames={FT:'90 menit',HT:'Babak pertama','2H':'Babak kedua',ET:'Waktu
 const fieldNames={'Stake':'Modal (stake)','Market':'Jenis pilihan','Garis / skor':'Batas gol / skor','Baseline tuan rumah':'Skor awal tuan rumah','Baseline tamu':'Skor awal tim tamu','Fixture ID':'ID pertandingan (opsional)','Aturan skor live':'Aturan skor saat tiket dibuat','Potensi pengembalian':'Perkiraan bayaran maksimal'};
 const chip=(state,str)=>'<span class="status '+esc(state||'pending')+'">'+esc(label(str||statuses[state]||'MENUNGGU'))+'</span>';
 const type=r=>r.type==='parlay'?'Parlay · '+r.legs.length+' / '+r.expectedLegs+' pertandingan':r.legs[0]?.ticket?.market==='ou'?'Over / Under':r.legs[0]?.ticket?.market==='ah'?'Handicap (HDP)':'Single bet';
-const compute=r=>{for(let l of r.legs){let v=M.evaluateLeg(l);if(r.visionConflicts?.length){l.result=null;v={state:'review',label:'OCR / AI PERLU CEK',reason:'Data OCR dan AI perlu dicocokkan terlebih dahulu.'};}Object.assign(l,{state:v.state,label:v.label,reason:v.reason});}return M.summarize(r)};
+const compute=r=>{for(let l of r.legs){let v=M.evaluateLeg(l);if(l.aiSearch?.conflict){l.result=null;v={state:'review',label:'PERLU CEK',reason:'Sumber skor berbeda. Periksa hasil sebelum menghitung.'};}if(r.visionConflicts?.length){l.result=null;v={state:'review',label:'OCR / AI PERLU CEK',reason:'Data OCR dan AI perlu dicocokkan terlebih dahulu.'};}Object.assign(l,{state:v.state,label:v.label,reason:v.reason});}return M.summarize(r)};
 const persist=()=>{};
 function notice(msg){$('uploadError').hidden=!msg;$('uploadError').textContent=msg||''}
 const dateTime=f=>f?.fixture?.date?time(f.fixture.date):'';
 function searchNote(l){
  const a=l.aiSearch;if(!a)return '';
- if(a.error)return '<div class="ai-match-note">Pencarian AI: '+esc(a.error)+'</div>';
- if(!a.found)return '<div class="ai-match-note">AI belum menemukan pertandingan unik dengan rujukan web.</div>';
+ if(a.error)return '<div class="ai-match-note">Pencocokan pertandingan: '+esc(a.error)+'</div>';
+ if(!a.found)return '<div class="ai-match-note">Pertandingan belum ditemukan pada sumber yang tersedia.</div>';
  const links=a.sources.map(x=>'<a target="_blank" rel="noopener noreferrer" href="'+esc(x.url)+'">'+esc(x.title)+'</a>').join(' · ');
- return '<div class="ai-match-note"><b>'+esc(a.verified?'AI menemukan · dikonfirmasi sumber skor':'Temuan AI · belum dikonfirmasi sumber skor')+'</b><div>'+esc(a.home+' vs '+a.away+' · '+a.date+(a.league?' · '+a.league:''))+'</div>'+(!a.verified&&(a.score||a.status)?'<div>Laporan pencarian: '+esc([a.score,a.status].filter(Boolean).join(' · '))+' (bukan hasil pembayaran)</div>':'')+'<div>'+links+'</div><small>Dicari '+esc(time(a.at))+'</small></div>';
+ return '<div class="ai-match-note"><b>'+esc(a.conflict?'Sumber skor berbeda':a.verified?'Cocok dengan sumber skor':a.sourceCount>1?'Ditemukan pada dua sumber':'Ditemukan · perlu konfirmasi skor')+'</b><div>'+esc(a.home+' vs '+a.away+' · '+a.date+(a.league?' · '+a.league:''))+'</div>'+(!a.verified&&(a.score||a.status)?'<div>Laporan pencarian: '+esc([a.score,a.status].filter(Boolean).join(' · '))+' (bukan hasil pembayaran)</div>':'')+'<div>'+links+'</div><small>Dicari '+esc(time(a.at))+'</small></div>';
 }
 function legHTML(l,i,r){
  let t=l.ticket,f=l.api,st=f?.fixture?.status?.short||'',g=f?.goals,live=['1H','2H','HT','ET','BT','P','LIVE'].includes(st);
@@ -101,7 +101,7 @@ function render(){for(const d of document.querySelectorAll('[data-sim-detail]'))
 function navigate(){render();}
 async function request(path){if(provider==='espn')return ESPN.request(path);if(!key)throw Error('Masukkan API key pada pengaturan.');const res=await fetch('https://v3.football.api-sports.io/'+path,{headers:{'x-apisports-key':key},signal:AbortSignal.timeout(15000)});if(!res.ok)throw Error('API Football HTTP '+res.status);const j=await res.json();if(j.errors&&Object.keys(j.errors).length)throw Error(Object.values(j.errors).join(', '));return j.response||[];}
 async function searchMatches(r,force){
- if((!vision.key&&!PV.available)||!vision.consent||!vision.searchMode||vision.searchMode==='off')return;
+ if(!r.allowAI||(!vision.key&&!PV.available)||!vision.consent||!vision.searchMode||vision.searchMode==='off')return;
  const candidates=r.legs.filter(l=>{
  const t=l.ticket;const fingerprint=JSON.stringify(MatchSearch.fields(t));
  if(l.aiSearch?.fingerprint!==fingerprint)delete l.aiSearch;
@@ -110,10 +110,10 @@ async function searchMatches(r,force){
  async function applySearch(l,a){
  const t=l.ticket,fingerprint=JSON.stringify(MatchSearch.fields(t)),at=Date.now();
  l.aiSearch={...a,at,fingerprint};
- if(a.found&&a.espnId&&provider==='espn'&&!l.api){
+ if(a.found&&!a.conflict&&a.espnId&&provider==='espn'&&!l.api){
  try{const rows=await request('fixtures?id='+encodeURIComponent(a.espnId)),m=A.match(t,rows);if(m.matches.length===1){l.api=m.matches[0];l.fixtureId=String(l.api.fixture.id);l.note='';l.aiSearch.verified=true;}}catch{}
  }
- if(l.api&&a.found){const m=A.match({...t,home:a.home,away:a.away,date:a.date},[l.api]);l.aiSearch.verified=m.matches.length===1;}
+ if(l.api&&a.found&&!a.conflict&&a.espnId&&String(l.api.fixture.id)===String(a.espnId)){const m=A.match({...t,home:a.home,away:a.away,date:a.date},[l.api]);l.aiSearch.verified=m.matches.length===1;}
  }
  if(!vision.key&&PV.available){
  // Public search is opt-in and only started by an upload or explicit refresh, not unattended polling.
@@ -125,13 +125,7 @@ async function searchMatches(r,force){
  }
  return;
  }
- let paused=false;
- for(let i=0;i<candidates.length&&!paused;i+=3){
- await Promise.all(candidates.slice(i,i+3).map(async l=>{
- try{await applySearch(l,await MatchSearch.search(l.ticket,{key:vision.key}));}
- catch(e){await applySearch(l,{error:e.message});if([401,403,404,429].includes(e.status))paused=true;}
- }));
- }
+
 }
 async function refresh(records=history,force=false){if(refreshing){if(force){await new Promise(resolve=>setTimeout(resolve,500));return refresh(records,force);}return;}records=records.filter(r=>!r.demo);if(!records.length)return;refreshing=true;render();let byDate=new Map(),success=false,errors=0;
  try{for(let r of records){if(!force&&r.provider===provider&&r.legs.length&&r.legs.every(l=>l.result))continue;for(let l of r.legs){try{if(l.provider!==provider){l.fixtureId='';l.api=null;l.provider=provider;}let rows=[];
@@ -140,7 +134,7 @@ async function refresh(records=history,force=false){if(refreshing){if(force){awa
  if(!m.matches.length&&t.datePart&&!t.dateAdjusted){const base=new Date(t.date+'T12:00:00Z');if(!isNaN(base)){let found=[];for(const shift of [-1,1]){let dd=new Date(base.getTime()+shift*86400000).toISOString().slice(0,10);try{let rr=await dateRows(dd);found.push(...A.match({...t,date:dd},rr).matches);rows.push(...rr);}catch{}}if(found.length===1){t.printedDate=t.date;t.date=String(found[0].fixture.date).slice(0,10);t.dateAdjusted=true;m={matches:found,reason:'Cocok dengan tanggal UTC bersebelahan.'};}else if(found.length>1)m={matches:found,reason:'Beberapa pertandingan cocok; periksa tanggal.'};}}
  if(m.matches.length===1){l.api=m.matches[0];l.fixtureId=String(l.api.fixture.id);}else{l.api=null;l.note='Data skor: '+m.reason+' Periksa tahun, cakupan liga, atau sumber skor.';let n=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'');l.candidates=rows.filter(f=>[f.teams?.home?.name,f.teams?.away?.name].some(x=>n(x)&&[n(t.home),n(t.away)].some(y=>y.length>3&&(n(x).includes(y)||y.includes(n(x)))))).slice(0,8).map(f=>({id:f.fixture.id,home:f.teams.home.name,away:f.teams.away.name}));continue;}}
  if(provider==='api-football'&&['ET','BT','AET','PEN','P'].includes(l.api.fixture?.status?.short)&&!l.api.events){try{l.api.events=await request('fixtures/events?fixture='+l.fixtureId)}catch{}}
- l.note='';success=true;}catch(e){l.api=null;l.note='Sumber skor tidak tersedia: '+e.message;errors++;}}await searchMatches(r,force);r.checkedAt=Date.now();r.provider=provider;compute(r);} }finally{refreshing=false;persist();render();$('providerStatus').textContent=errors&&!success?'Sumber skor belum tersedia · coba lagi':provider==='espn'?'ESPN · '+(success?'data diperbarui':'feed publik'):'API-Football · '+(success?'data diperbarui':'menunggu data');}
+ l.note='';success=true;}catch(e){l.api=null;l.note='Sumber skor tidak tersedia: '+e.message;errors++;}}await searchMatches(r,force);r.checkedAt=Date.now();r.provider=provider;compute(r);} }finally{refreshing=false;persist();render();$('providerStatus').textContent=errors&&!success?'Sumber skor belum tersedia · coba lagi':'ESPN + arsip pertandingan · '+(success?'data diperbarui':'cek ketersediaan');}
 }
 function progress(msg,p){$('progressArea').hidden=false;$('progressText').textContent=msg;$('progress').value=p;$('progressPct').textContent=p+'%'}
 // Multiple layout-independent OCR passes, ranked by parsed evidence rather than raw confidence.
@@ -176,18 +170,22 @@ async function readTicket(b,mode='auto'){let ratio=b.width/b.height,small=b.widt
  if(!best)throw Error('Tidak ada teks terbaca.');return best;
  }finally{await worker.setParameters({tessedit_pageseg_mode:'3',tessedit_char_whitelist:''});b.close();}
 }
-async function scan(files){let valid=[...files].filter(f=>f.type.startsWith('image/')&&f.size<=12*1024*1024);if(!valid.length){notice('Pilih gambar PNG, JPG atau WEBP maksimal 12 MB.');return;}queue.push(...valid.map(file=>({file,mode:document.querySelector('input[name=scanMode]:checked')?.value||'auto'})));if(busy)return;busy=true;notice('');active=active.filter(x=>typeof x==='string');navigate('home');progress('Menyiapkan pembaca foto…',0);
+function askConsent(){
+ if(!PV.available||vision.consent)return Promise.resolve(PV.available?'ai':'local');
+ const d=$('aiConsentDialog');return new Promise(resolve=>{let done=false;const finish=v=>{if(done)return;done=true;d.close();resolve(v);};$('consentAI').onclick=()=>finish('ai');$('consentLocal').onclick=()=>finish('local');$('consentCancel').onclick=()=>finish('cancel');d.oncancel=e=>{e.preventDefault();finish('cancel');};if(d.open){resolve('cancel');return;}d.showModal();});
+}
+async function scan(files){let valid=[...files].filter(f=>f.type.startsWith('image/')&&f.size<=12*1024*1024);if(!valid.length){notice('Pilih gambar PNG, JPG atau WEBP maksimal 12 MB.');return;}const choice=await askConsent();if(choice==='cancel')return;if(choice==='ai'){vision.consent=true;vision.paused=false;}setVisionStatus();queue.push(...valid.map(file=>({file,useAI:choice==='ai',mode:document.querySelector('input[name=scanMode]:checked')?.value||'auto'})));if(busy)return;busy=true;notice('');active=active.filter(x=>typeof x==='string');navigate('home');progress('Menyiapkan pembaca foto…',0);
  try{
- while(queue.length){let {file:f,mode}=queue.shift();try{let data=null,ocrError='';
+ while(queue.length){let {file:f,mode,useAI}=queue.shift();try{let data=null,ocrError='';
  try{if(!worker)worker=await Tesseract.createWorker('eng',1,{workerPath:new URL('ocr/worker.min.js',location.href).href,corePath:new URL('ocr/tesseract-core-lstm.js',location.href).href,langPath:new URL('ocr/',location.href).href,workerBlobURL:false,logger:m=>progress(m.status==='recognizing text'?'Membaca tiket…':'Menyiapkan pembaca foto…',Math.round((m.progress||0)*100))});let b=await createImageBitmap(f);data=await readTicket(b,mode);}catch(e){ocrError=e.message;worker=null;}
- const shouldAI=vision.mode!=='off'&&vision.consent&&(vision.key||PV.available)&&!vision.paused&&(vision.mode==='always'||V.needsAI(data?.record));
+ const shouldAI=useAI&&vision.mode!=='off'&&vision.consent&&(vision.key||PV.available)&&!vision.paused&&(vision.mode==='always'||V.needsAI(data?.record));
  if(shouldAI){
    try{progress('AI sedang membaca foto…',75);let v=await requestVision(await aiImage(f),vision);const merged=V.merge(data?.record,v);data={record:merged,confidence:data?.confidence||0};}
    catch(e){if([401,403,404,429].includes(e.status))vision.paused=true;setVisionStatus();if(data?.record)data.record.visionSource='Pembacaan di perangkat · '+e.message;else throw e;}
  }
  if(!data){throw Error(ocrError||'Tidak ada teks terbaca.');}
- if(!data.record.visionSource)data.record.visionSource=vision.mode==='off'?'Pembacaan di perangkat':vision.paused?'Pembacaan di perangkat · AI dijeda':'Pembacaan di perangkat · AI tidak diperlukan';
- let r={...data.record,id:id(),name:f.name,createdAt:Date.now(),confidence:data.confidence};if(mode==='single'&&r.type==='parlay')notice('Tiket ini terbaca sebagai parlay. Jenis asli dipertahankan; cek detail jika tidak tepat.');if(r.ticketId){let prior=history.find(x=>x.ticketId===r.ticketId);if(prior){history=history.filter(x=>x!==prior);active=active.filter(x=>x!==prior.id);r.id=prior.id;}}
+ if(!data.record.visionSource)data.record.visionSource=!useAI||vision.mode==='off'?'Pembacaan di perangkat':vision.paused?'Pembacaan di perangkat · AI dijeda':'Pembacaan di perangkat · AI tidak diperlukan';
+ let r={...data.record,allowAI:useAI,id:id(),name:f.name,createdAt:Date.now(),confidence:data.confidence};if(mode==='single'&&r.type==='parlay')notice('Tiket ini terbaca sebagai parlay. Jenis asli dipertahankan; cek detail jika tidak tepat.');if(r.ticketId){let prior=history.find(x=>x.ticketId===r.ticketId);if(prior){history=history.filter(x=>x!==prior);active=active.filter(x=>x!==prior.id);r.id=prior.id;}}
  history.unshift(r);active.push(r.id);persist();render();progress('Mencocokkan pertandingan…',100);await refresh([r],true);
  }catch(e){notice('Gagal membaca '+f.name+': '+e.message);}}
  }catch(e){notice('OCR gagal dimuat: '+e.message);worker=null;queue=[];}finally{busy=false;$('progressArea').hidden=true;$('fileInput').value='';render();}
@@ -211,22 +209,13 @@ document.addEventListener('paste',e=>{let files=[...(e.clipboardData?.items||[])
 $('pasteBtn').onclick=async()=>{try{let items=await navigator.clipboard.read(),files=[];for(let item of items){let t=item.types.find(x=>x.startsWith('image/'));if(t)files.push(new File([await item.getType(t)],'clipboard.'+t.split('/')[1],{type:t}));}if(files.length)scan(files);else notice('Clipboard belum berisi gambar.')}catch{notice('Gunakan Ctrl+V setelah menyalin screenshot.')}};
 // Personal testing mode: key only in this page's memory. No shared credential or storage.
 function setVisionStatus(){
- $('visionStatus').textContent=vision.mode==='off'?(vision.searchMode!=='off'?'Pembacaan di perangkat · Pencarian AI aktif':'Belum aktif · Pembacaan di perangkat'):vision.paused?'AI dijeda · Pembacaan di perangkat':vision.verified?'AI teruji · '+(vision.mode==='auto'?'saat dibutuhkan':'setiap unggahan'):'AI aktif · belum diuji';if(vision.mode!=='off'&&vision.searchMode!=='off')$('visionStatus').textContent+=' · Pencarian AI';
+ $('visionStatus').textContent=!PV.available?'Pembacaan di perangkat · AI sementara tidak tersedia':vision.paused?'AI sementara tidak tersedia · OCR tetap aktif':'Siap otomatis · tanpa API key pribadi';
 }
 async function aiImage(file){
  const bmp=await createImageBitmap(file);try{const factor=Math.min(1,3200/Math.max(bmp.width,bmp.height)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(bmp.width*factor));c.height=Math.max(1,Math.round(bmp.height*factor));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(bmp,0,0,c.width,c.height);return {mime:'image/png',data:c.toDataURL('image/png').split(',')[1]};}finally{bmp.close();}
 }
 async function requestVision(img,d){return V.request(img,d.key?d:{...d,proxy:PV.proxy,token:await PV.token()});}
-function settingsVision(){if($('publicVisionHint'))$('publicVisionHint').hidden=!PV.available; $('visionMode').value=vision.mode;$('visionModel').value=vision.model;$('visionKey').value='';$('visionConsent').checked=vision.consent;$('visionSearchMode').value=vision.searchMode||'off';$('visionTestResult').textContent=vision.verified?'Tes sintetis berhasil pada sesi ini.':'Belum diuji. Tes memakai contoh buatan, bukan tiket pribadi.';$('visionTestResult').dataset.state=vision.verified?'pass':'';$('visionDialog').showModal();}
-function testImage(){const c=document.createElement('canvas');c.width=680;c.height=480;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.fillStyle='#101010';x.font='bold 26px Arial';x.fillText('TEST TICKET - SYNTHETIC',24,40);x.font='22px Arial';['Ticket No: TEST12345','Game Type: Single bet','Match: Alpha Town vs Beta Town','League: Demo League','Match Date: 17/12/2026 20:00','Market: Asian Handicap','Selection: Alpha Town +2.75','Period: Full time','Odds: -1.040 (Indo)','Stake: 1000'].forEach((v,i)=>x.fillText(v,24,79+i*36));return {mime:'image/png',data:c.toDataURL('image/png').split(',')[1]};}
-let testedVision={key:'',model:'',pass:false};
-function draftVision(){return {mode:$('visionMode').value,key:$('visionKey').value.trim()||vision.key,model:$('visionModel').value,consent:$('visionConsent').checked,searchMode:$('visionSearchMode').value};}
-$('visionSetup').onclick=settingsVision;
-$('visionTest').onclick=async()=>{const d=draftVision(),out=$('visionTestResult');if((!d.key&&!PV.available)||!d.consent){out.textContent='Aktifkan persetujuan dan masukkan API key jika server publik belum tersedia.';out.dataset.state='fail';return;}$('visionTest').disabled=true;$('visionSave').disabled=true;out.textContent='Menguji API dengan contoh tiket sintetis…';out.dataset.state='';try{const r=await requestVision(testImage(),d),t=r.legs[0]?.ticket;if(r.type!=='single'||r.ticketId!=='TEST12345'||r.stake!==1000||t?.home!=='Alpha Town'||t?.away!=='Beta Town'||t?.market!=='ah'||t?.selection!=='home'||+t.line!==2.75||Number(t.odds)!==-1.04||t.format!=='indo'||t.period!=='FT'||t.date!=='2026-12-17')throw Error('API merespons, tetapi pembacaan contoh belum tepat. Jangan anggap teruji.');testedVision={key:d.key,model:d.model,pass:true};out.textContent='Berhasil: koneksi dan 12 kolom contoh tiket sintetis cocok. Tiket asli masih perlu diuji.';out.dataset.state='pass';}catch(e){testedVision={key:'',model:'',pass:false};out.textContent=e.message;out.dataset.state='fail';}finally{$('visionTest').disabled=false;$('visionSave').disabled=false;}};
-$('visionSave').onclick=()=>{const d=draftVision();if(d.searchMode!=='off'&&((!d.key&&!PV.available)||!d.consent)){$('visionTestResult').textContent='Pencarian AI memerlukan akses Gemini dan persetujuan Free Tier.';$('visionTestResult').dataset.state='fail';return;}if(d.mode!=='off'&&((!d.key&&!PV.available)||!d.consent)){$('visionTestResult').textContent='Persetujuan dan akses AI diperlukan sebelum AI diaktifkan.';$('visionTestResult').dataset.state='fail';return;}vision={...d,verified:d.mode!=='off'&&testedVision.pass&&testedVision.key===d.key&&testedVision.model===d.model,paused:false};if(d.mode==='off'&&d.searchMode==='off'){vision.key='';testedVision={key:'',model:'',pass:false};}$('visionKey').value='';setVisionStatus();$('visionDialog').close();if(d.searchMode!=='off')refresh(history,true);};
-$('visionDialog').addEventListener('close',()=>{$('visionKey').value='';});
-$('refreshBtn').onclick=()=>refresh(history,true);$('settingsBtn').onclick=()=>$('settingsDialog').showModal();$('provider').onchange=()=>$('keyLabel').hidden=$('provider').value!=='api-football';
-$('applySettings').onclick=()=>{let p=$('provider').value;if(p==='api-football'&&!$('apiKey').value.trim()){alert('Masukkan API key pribadi.');return;}provider=p;key=$('apiKey').value.trim();auto=$('autoRefresh').checked;$('settingsDialog').close();refresh(history,true);};
+$('refreshBtn').onclick=()=>refresh(history,true);
 setInterval(()=>{if(auto&&!document.hidden&&!busy)refresh()},60000);
 setVisionStatus();persist();render();if(history.length)refresh();
 

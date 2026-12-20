@@ -8,4 +8,4 @@ if(proxy){
  if(!/^[A-Za-z0-9_-]{10,100}$/.test(siteKey))throw Error('Invalid public Turnstile site key.');
 }
 fs.writeFileSync('dist/public-config.js','window.TICKET_PUBLIC_CONFIG = Object.freeze('+JSON.stringify({visionProxy:proxy,turnstileSiteKey:siteKey})+');\n');
-console.log(proxy?'Public AI configured (public URL and site key only).':'Offline OCR and personal API key mode; shared AI not configured.');
+console.log(proxy?'Public AI configured (public URL and site key only).':'Offline OCR mode; shared AI not configured.');

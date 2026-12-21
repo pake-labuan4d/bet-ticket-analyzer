@@ -5,7 +5,7 @@
  const periods={'FT':'90 menit','HT':'Babak pertama','2H':'Babak kedua','ET':'Extra Time','ET1':'Extra Time babak 1','ET2':'Extra Time babak 2','PEN':'Adu penalti saja'};
  const finite=n=>n!==null&&n!==''&&n!==undefined&&Number.isFinite(Number(n))?Number(n):null;
  const positive=n=>finite(n)>0?Number(n):null;
- const pick=t=>t.market==='ou'?(t.selection==='over'?'Over':t.selection==='under'?'Under':'Over/Under')+' '+(t.line??''):t.market==='ah'?(t.selection==='home'?t.home:t.selection==='away'?t.away:'HDP')+' '+(finite(t.line)!==null&&+t.line>0&&!String(t.line).startsWith('+')?'+':'')+(t.line??''):t.market==='1x2'?(t.selection==='home'?t.home:t.selection==='away'?t.away:t.selection==='draw'?'Draw / Seri':'Pilihan belum terbaca'):t.market==='btts'?(t.selection==='yes'?'Kedua tim cetak gol':t.selection==='no'?'Tidak keduanya mencetak gol':'Pilihan belum terbaca'):t.market==='cs'?'Skor tepat '+(t.line||'—'):'Market belum dikenali';
+ const pick=t=>t.market==='ou'?(t.selection==='over'?'Over':t.selection==='under'?'Under':'Over/Under')+' '+(t.line??''):t.market==='ah'?(t.selection==='home'?t.home:t.selection==='away'?t.away:'HDP')+' '+(finite(t.line)!==null&&+t.line>0&&!String(t.line).startsWith('+')?'+':'')+(t.unsignedLine&&!t.line?t.unsignedLine+' (tanda belum pasti)':t.line??''):t.market==='1x2'?(t.selection==='home'?t.home:t.selection==='away'?t.away:t.selection==='draw'?'Draw / Seri':'Pilihan belum terbaca'):t.market==='btts'?(t.selection==='yes'?'Kedua tim cetak gol':t.selection==='no'?'Tidak keduanya mencetak gol':'Pilihan belum terbaca'):t.market==='cs'?'Skor tepat '+(t.line||'—'):'Market belum dikenali';
  function value(text,labels){const m=String(text).match(new RegExp('(?:^|\\n)\\s*(?:'+labels+')\\s*[|:=-]*\\s*([+-]?\\d[\\d.,]*)','i'));if(!m)return null;let s=m[1];if(/,/.test(s)&&/\./.test(s))s=s.replace(/,/g,'');else if(/^\d{1,3}(,\d{3})+$/.test(s))s=s.replace(/,/g,'');else s=s.replace(',','.');return positive(s);}
  // Normalize punctuation and common OCR confusions only in field labels.
  function normalize(raw){return String(raw||'').replace(/\r/g,'').replace(/[−–—]/g,'-').replace(/\u00a0/g,' ').replace(/^[|_]+\s*/gm,'').replace(/\b(?:Ty[pt]e|T[vy]pe)\s*[:;：]?\s*/gi,'Type: ').replace(/\b(?:Be[trf]|B[eoc]t|8et|8ct|Set|See)\b\s*[:;：]?\s*(?=\S)/gi,'Bet: ').replace(/\bBet:\s*Amount\b/gi,'Bet Amount').replace(/\b0dds\b/gi,'Odds').replace(/\bTTALY(?=\s+SERIE)/gi,'ITALY').replace(/\bResu[lI1]t\s*[:;：]?/gi,'Result:').replace(/\b(?:H[DO]P)\s*[/\\]?\s*(?=\d{6,})/gi,'HDP').replace(/\bO\s*\/\s*U\b/gi,'O/U');}
@@ -150,14 +150,14 @@
   let isParlay=mode==='parlay'||explicitParlay||matchCount>1||found.length>1;
   if(!isParlay){let t=semanticSingle(raw,whole);if(t.home&&t.away)found=[t];whole=t;}
   if(isParlay&&found.length>1)found=found.map(t=>({...t,stake:'',maxPayout:''}));
-  let stake=isParlay?value(clean,'Actual Stake|Total Stake|Stake|Bet Amount|Wager')||positive(whole.stake):positive(whole.stake)||value(clean,'Actual Stake|Stake|Bet Amount|Wager|Modal|Taruhan');
+  let printedStake=value(clean,'Stake'),actualStake=value(clean,'Actual Stake');let stake=printedStake||actualStake||(isParlay?value(clean,'Total Stake|Bet Amount|Wager')||positive(whole.stake):positive(whole.stake)||value(clean,'Bet Amount|Wager|Modal|Taruhan'));
   let max=isParlay?value(clean,'Max(?:imum)? Payout|Potential Payout|Potential Return|Total Payout|To Win')||positive(whole.maxPayout):positive(whole.maxPayout)||value(clean,'Max(?:imum)? Payout|Potential Payout|Potential Return|Est(?:imated)?[. ]*Payout|Bayaran Maksimal');
   let totalOdds=isParlay?value(clean,'Total Odds|Combined Odds|Parlay Odds'):null;
   // Explicit combined odds are interpreted as decimal only when a matching return is present.
   if(totalOdds&&stake&&max&&Math.abs(stake*totalOdds-max)>Math.max(.02,max*.005))totalOdds=null;
-  const legs=found.map(t=>{let x={...t};const fmt=E.decimal(x.odds,x.format);if(!fmt&&isParlay&&x.odds&&/\b(?:decimal|european)\b/i.test(clean)&&positive(x.odds)>1)x.format='decimal';return {ticket:x,rule:x.isLive?(x.market==='ah'&&x.period==='FT'&&Number.isInteger(x.baseH)&&Number.isInteger(x.baseA)?'baseline':x.zeroBaseline?'period':x.market==='ou'||x.market==='1x2'?'period':'unknown'):'period',baseH:x.baseH??0,baseA:x.baseA??0,fixtureId:'',provider:'',api:null,result:null,period:null,note:''};});
+  const legs=found.map(t=>{let x={...t};const fmt=E.decimal(x.odds,x.format);if(!fmt&&isParlay&&x.odds&&/\b(?:decimal|european)\b/i.test(clean)&&positive(x.odds)>1)x.format='decimal';return {ticket:x,rule:x.isLive?(x.unsignedLine?'compare':x.market==='ah'&&x.period==='FT'&&Number.isInteger(x.baseH)&&Number.isInteger(x.baseA)?'baseline':x.zeroBaseline?'period':x.market==='ou'||x.market==='1x2'?'period':'unknown'):'period',baseH:x.baseH??0,baseA:x.baseA??0,fixtureId:'',provider:'',api:null,result:null,period:null,note:''};});
   // If a parlay is explicitly recognized but OCR parsed fewer than two legs, do not silently settle it as a single.
-  return {type:isParlay?'parlay':'single',stake,maxPayout:max,printedPayout:finite(whole.maxPayout)??max,printedReturn:finite(whole.printedReturn),totalOdds,rawOdds:whole.rawOdds||'',ticketStatus:whole.ticketStatus||'',ticketId:clean.match(/(?:Ref(?:erence)?\s*(?:No|Number)|Ticket\s*(?:No|ID|Number)|Bet\s*ID|No\s*Tiket)\s*[:|=]?\s*([A-Za-z0-9-]{5,})/i)?.[1]||whole.ticketId||'',legs,expectedLegs:Math.max(matchCount,legs.length,isParlay?2:1),raw,notes:[]};
+  return {type:isParlay?'parlay':'single',stake,printedStake,actualStake,maxPayout:max,printedPayout:finite(whole.maxPayout)??max,printedReturn:finite(whole.printedReturn),totalOdds,rawOdds:whole.rawOdds||'',ticketStatus:whole.ticketStatus||'',ticketId:clean.match(/(?:Ref(?:erence)?\s*(?:No|Number)|Ticket\s*(?:No|ID|Number)|Bet\s*ID|No\s*Tiket)\s*[:|=]?\s*([A-Za-z0-9-]{5,})/i)?.[1]||whole.ticketId||'',legs,expectedLegs:Math.max(matchCount,legs.length,isParlay?2:1),raw,notes:[]};
  }
  function validate(t){const c={'ou':['over','under'],'ah':['home','away'],'1x2':['home','away','draw'],'btts':['yes','no'],'cs':['score']};return Object.hasOwn(c,t.market)&&c[t.market].includes(t.selection);}
  function missing(t){let a=[];if(!t.home||!t.away)a.push('nama tim');if(!t.date&&!t.datePart)a.push('tanggal');if(!t.market)a.push('market');if(!Object.hasOwn(periods,t.period))a.push('periode');if(!validate(t))a.push('pilihan');if(['ou','ah','cs'].includes(t.market)&&String(t.line??'').trim()==='')a.push('garis');if(!E.decimal(t.odds,t.format))a.push('odds');return [...new Set(a)];}
@@ -170,7 +170,7 @@
      const r=best.record,t=r.legs[0]?.ticket;if(!t)return best;
      const peers=sorted.filter(x=>x.record.type==='single'&&x.record.legs.length===1&&(!r.ticketId||!x.record.ticketId||r.ticketId===x.record.ticketId)&&near(x.record.legs[0].ticket.home,t.home)===0&&near(x.record.legs[0].ticket.away,t.away)===0);
      const ts=peers.map(x=>x.record.legs[0].ticket);
-     for(const field of ['market','selection','line','league','date','datePart','kickoff']){const vals=[...new Set(ts.filter(o=>!t.market||!o.market||o.market===t.market).map(o=>o[field]).filter(Boolean))];if(!t[field]&&vals.length===1)t[field]=vals[0];}
+     for(const field of ['market','selection','line','league','date','datePart','kickoff']){const vals=[...new Set(ts.filter(o=>!t.market||!o.market||o.market===t.market).map(o=>o[field]).filter(Boolean))];if(!t[field]&&vals.length===1&&!(field==='line'&&t.unsignedLine))t[field]=vals[0];}
      const prices=[...new Map(ts.filter(o=>E.decimal(o.odds,o.format)).map(o=>[original(o)+'|'+originalFormat(o),o])).values()];
      if(!E.decimal(t.odds,t.format)&&prices.length===1){for(const k of ['odds','format','rawOdds','printedFormat']){if(prices[0][k]!==undefined)t[k]=prices[0][k];}}
      for(const k of ['stake','maxPayout','ticketId']){let vals=[...new Set(peers.map(x=>x.record[k]).filter(Boolean))];if(!r[k]&&vals.length===1)r[k]=vals[0];}
@@ -181,9 +181,9 @@
    const same=(a,b)=>{let h=near(a.home,b.home),v=near(a.away,b.away);if(a.datePart&&b.datePart&&a.datePart!==b.datePart)return false;if(h===0&&v===0)return true;const prefix=(x,y)=>{let q=String(x).toLowerCase(),r=String(y).toLowerCase();return Math.min(q.length,r.length)>=7&&(q.startsWith(r+' ')||r.startsWith(q+' '));};if(a.datePart&&a.datePart===b.datePart&&((h===0&&prefix(a.away,b.away))||(v===0&&prefix(a.home,b.home))))return true;return !!a.datePart&&a.datePart===b.datePart&&teamKey(a.home).length>=6&&teamKey(a.away).length>=6&&((h<=1&&v<=1)||(h===0&&v<=2)||(v===0&&h<=2));};
    for(const l of rec.legs){let t=l.ticket,others=peers.flatMap(x=>{let matches=x.record.legs.filter(y=>same(t,y.ticket));return matches.length===1?[matches[0].ticket]:[];});
      for(const [field,other] of [['home','away'],['away','home']]){let longer=[...new Set(others.filter(o=>A.norm(o[other])===A.norm(t[other])&&o[field].toLowerCase().startsWith(t[field].toLowerCase()+' ')).map(o=>o[field]))];if(longer.length===1)t[field]=longer[0];}
-     for(const field of ['league','datePart','date','kickoff','market']){let vals=[...new Set(others.map(o=>o[field]).filter(Boolean))];if(!t[field]&&vals.length===1)t[field]=vals[0];}
+     for(const field of ['league','datePart','date','kickoff','market']){let vals=[...new Set(others.map(o=>o[field]).filter(Boolean))];if(!t[field]&&vals.length===1&&!(field==='line'&&t.unsignedLine))t[field]=vals[0];}
      let compatible=others.filter(o=>o.market===t.market);
-     for(const field of ['selection','line']){let vals=[...new Set(compatible.map(o=>o[field]).filter(Boolean))];if(!t[field]&&vals.length===1)t[field]=vals[0];}
+     for(const field of ['selection','line']){let vals=[...new Set(compatible.map(o=>o[field]).filter(Boolean))];if(!t[field]&&vals.length===1&&!(field==='line'&&t.unsignedLine))t[field]=vals[0];}
      if(t.printedFormat&&t.printedFormat!=='decimal')continue; t.oddsEvidence=[...new Set(others.filter(o=>!o.printedFormat||o.printedFormat==='decimal').flatMap(o=>[...(o.oddsEvidence||[]),E.decimal(o.odds,o.format)]).filter(x=>x>1))];
      if(!t.odds&&t.oddsEvidence.length===1){t.odds=t.oddsEvidence[0];t.format='decimal';}
    }
@@ -207,6 +207,7 @@
   }
   const p=A.periodScore(f,t.period);l.period=p;const st=f.fixture?.status?.short;
   if(p.status!=='final'){return {label:['1H','HT','2H','ET','BT','P','LIVE'].includes(st)?'LIVE':'MENUNGGU',state:['1H','HT','2H','ET','BT','P','LIVE'].includes(st)?'live':'pending',reason:p.reason};}
+  if(['ah','ou','cs'].includes(t.market)&&String(t.line??'').trim()==='')return {label:'PERLU CEK',state:'review',reason:t.unsignedLine?'Tanda handicap belum tercetak atau belum pasti.':'Garis taruhan belum terbaca.'};
   if(!validate(t)||!['period','baseline','compare'].includes(l.rule))return {label:'PERLU CEK',state:'review',reason:l.rule==='unknown'?'Periksa aturan skor taruhan live.':'Periksa pilihan market dan odds.'};
   let h=p.score[0],a=p.score[1];if(l.rule==='baseline'){let bh=finite(l.baseH),ba=finite(l.baseA);if(!Number.isInteger(bh)||!Number.isInteger(ba)||bh<0||ba<0||bh>h||ba>a)return {label:'PERLU CEK',state:'review',reason:'Baseline skor belum valid.'};h-=bh;a-=ba;}
   try{if(l.rule==='compare'){
@@ -217,7 +218,7 @@
  const d=E.decimal(t.odds,t.format),classification=A.factor({...t,odds:2,format:'decimal'},h,a,'final');const label=classification.label;let f=d?A.factor(t,h,a,'final'):['FULL LOSE','HALF LOSE','PUSH'].includes(label)?classification:{label,payout:null,profit:null};l.result=f;return {label,state:label.includes('WIN')?'win':label.includes('LOSE')?'lose':'push',reason:l.rule==='baseline'?'Skor setelah taruhan '+h+' : '+a+'.':l.rule==='compare'?'Skor penuh dan perubahan skor menghasilkan status yang sama.':'Estimasi berdasarkan skor periode.'};}catch(e){return {label:'PERLU CEK',state:'review',reason:e.message};}
  }
  function summarizeCore(rec){
-  let legs=rec.legs||[],stake=positive(rec.stake),known=legs.length>0&&legs.every(l=>!!E.decimal(l.ticket.odds,l.ticket.format)),odds=known?legs.reduce((n,l)=>n*E.decimal(l.ticket.odds,l.ticket.format),1):positive(rec.totalOdds);
+  let legs=rec.legs||[],stake=positive(rec.type==='single'?rec.actualStake??rec.stake:rec.stake),known=legs.length>0&&legs.every(l=>!!E.decimal(l.ticket.odds,l.ticket.format)),odds=known?legs.reduce((n,l)=>n*E.decimal(l.ticket.odds,l.ticket.format),1):positive(rec.totalOdds);
   if(rec.type==='parlay'&&legs.length<rec.expectedLegs)odds=positive(rec.totalOdds);if(rec.type==='single')odds=legs.length===1?E.decimal(legs[0].ticket.odds,legs[0].ticket.format):null;
   let printed=positive(rec.totalOdds),coherent=rec.receipt&&known&&legs.length===rec.expectedLegs&&printed&&Math.abs(printed-odds)<=Math.max(.001,odds*.000005);
   const printedVerified=rec.type==='parlay'&&printed&&stake&&positive(rec.maxPayout)&&Math.abs(stake*printed-rec.maxPayout)<=Math.max(.02,rec.maxPayout*.000005);

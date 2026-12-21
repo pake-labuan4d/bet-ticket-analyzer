@@ -2,7 +2,7 @@ export const MODEL='gemini-3.1-flash-lite';
 export const clean=(s,n=120)=>typeof s==='string'?s.replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,n):'';
 export const validDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)&&!isNaN(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
 const leagues=[
- [/championship/i,'eng.2','en.2'],[/premier league/i,'eng.1','en.1'],[/serie\s*a/i,'ita.1','it.1'],[/serie\s*b/i,'ita.2','it.2'],
+ [/championship/i,'eng.2','en.2'],[/^(?:english |england )?premier league$/i,'eng.1','en.1'],[/serie\s*a/i,'ita.1','it.1'],[/serie\s*b/i,'ita.2','it.2'],
  [/segunda|liga\s*2|la liga\s*2/i,'esp.2','es.2'],[/la\s*liga|primera divisi/i,'esp.1','es.1'],
  [/2\.?\s*bundesliga/i,'ger.2','de.2'],[/bundesliga/i,'ger.1','de.1'],[/ligue\s*1/i,'fra.1','fr.1'],[/ligue\s*2/i,'fra.2','fr.2'],
  [/league one/i,'eng.3','en.3'],[/league two/i,'eng.4','en.4'],[/copa del rey|spain cup/i,'esp.copa_del_rey',''],

@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict'),M=require('../dist/ticket-model'),V=require('../dist/vision');
+const raw='123456789\nFootball\n2026-12-21 06:10:02 (GMT-4)\nChapelton Maroons FC@Live 2.25 @1:0\nHandicap\nJamaica Premier League\nChapelton Maroons FC -vs- Montego Bay United [0:0][0:0]\nOdds -1.01 (I)\nStake 10000.000000\nActual Stake 10100.000000';
+const r=M.parseTicket(raw),t=r.legs[0].ticket;
+assert.equal(r.stake,10000);assert.equal(r.printedStake,10000);assert.equal(r.actualStake,10100);
+assert.equal(t.unsignedLine,'2.25');assert.equal(t.line,'');assert.equal(t.selection,'home');
+assert.deepEqual([t.baseH,t.baseA],[1,0]);assert.match(M.pick(t),/2.25/);assert.equal(r.legs[0].rule,'compare');
+const aiRaw={type:'single',ticketId:'123456789',stake:'10000',actualStake:'10100',legCount:1,legs:[{home:t.home,away:t.away,dateText:t.date,league:t.league,market:'ah',selection:'home',line:'2.25',period:'FT',odds:'-1.01',format:'indo',live:true,baseline:'1:0',rule:'unknown'}]};
+const decoded=V.decode(aiRaw),merged=V.merge(r,decoded);assert.deepEqual(merged.moneyConflicts,[]);assert.equal(merged.actualStake,10100);assert.equal(merged.legs[0].ticket.line,'');assert.equal(M.summarize(merged).stake,10100);
+assert.equal(M.evaluateLeg(merged.legs[0]).state,'review');
+const guessed=V.merge(r,V.decode({...aiRaw,legs:[{...aiRaw.legs[0],line:'+2.25'}]}));assert.equal(guessed.legs[0].ticket.line,'');
+const wrong=V.merge(r,V.decode({...aiRaw,actualStake:'10200'}));assert(wrong.moneyConflicts.some(x=>x.startsWith('actualStake:')));
+assert.equal(M.parseTicket(raw.replace('Live 2.25','Live -2.25')).legs[0].ticket.line,'-2.25');
+assert.equal(M.parseTicket(raw.replace('Live 2.25','Live +2.25')).legs[0].ticket.line,'+2.25');
+assert.equal(M.parseTicket(raw.replace('Stake 10000.000000\n','')).stake,10100);
+console.log('V35 ticket fixture: distinct amounts, unsigned line, baseline, merge, genuine conflicts and explicit signs passed.');

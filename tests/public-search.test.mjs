@@ -25,3 +25,7 @@ archiveScore=[0,0];const conflict=(await (await worker.fetch(req(payload),env)).
 providerStatus=429;archiveScore=[2,1];const fallback=(await (await worker.fetch(req(payload),env)).json()).results[0];assert(fallback.found);assert.equal(fallback.aiUsed,false);
 const publicRes=await S.searchPublic([{...t,kickoff:'22:00',ticketId:'private-ticket-id'}],{proxy:'https://worker.example.com/api/vision',token:'demo',fetcher:async(url,opts)=>{assert.equal(url,'https://worker.example.com/api/search');assert(!opts.body.includes('private-ticket-id'));return Response.json({results:[res.results[0]]});}});assert(publicRes[0].found);
 console.log('Hybrid search: source deduplication, one ungrounded AI call, no invented score, conflicts, quota fallback, privacy and Turnstile passed.');
+const {hybridSearch}=await import('../backend/search-contract.mjs');
+const urls=[];
+await hybridSearch([{...t,league:'Jamaica Premier League'}],{fetcher:async(url)=>{urls.push(url);return Response.json({events:[]});},gemini:async()=>{throw Error('No candidates');}});
+assert(urls.some(u=>u.includes('/all/scoreboard')));assert(!urls.some(u=>u.includes('/eng.1/')));
